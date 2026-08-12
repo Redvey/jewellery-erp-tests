@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 class SelectLocationPage {
 
     constructor(page) {
@@ -8,41 +10,52 @@ class SelectLocationPage {
         this.role = page.locator('#role');
 
         this.saveButton = page.getByRole('button', {
-            name: 'Save'
+            name: 'Save',
+            exact: true
         });
+    }
+
+    async selectOption(locator, value) {
+        await expect(locator).toBeVisible({
+            timeout: 15000
+        });
+
+        await locator.click();
+
+        const option = this.page.getByRole('option', {
+            name: value,
+            exact: true
+        });
+
+        await expect(option).toBeVisible({
+            timeout: 10000
+        });
+
+        await option.click();
     }
 
     async selectLocation(level1, level2, role) {
 
-        // Level 1
-        await this.level1.click();
+        await this.selectOption(this.level1, level1);
 
-        await this.page.getByRole('option', {
-            name: level1,
-            exact: true
-        }).click();
+        await expect(this.level2).toBeEnabled({
+            timeout: 10000
+        });
 
+        await this.selectOption(this.level2, level2);
 
-        // Level 2
-        await this.level2.click();
+        await this.selectOption(this.role, role);
 
-        await this.page.getByRole('option', {
-            name: level2,
-            exact: true
-        }).click();
+        await expect(this.saveButton).toBeEnabled({
+            timeout: 10000
+        });
 
-
-        // Role
-        await this.role.click();
-
-        await this.page.getByRole('option', {
-            name: role,
-            exact: true
-        }).click();
-
-
-        // Save
         await this.saveButton.click();
+
+        await expect(this.page).toHaveURL(
+            /dashboard/,
+            { timeout: 15000 }
+        );
     }
 }
 

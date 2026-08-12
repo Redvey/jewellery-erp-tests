@@ -4,13 +4,13 @@ import {
 } from '@playwright/test';
 
 import LoginPage
-    from '../../pages/login.js';
+    from '../pages/login.js';
 
 import SelectLocationPage
-    from '../../pages/select-location.js';
+    from '../pages/select-location.js';
 
 import MetalPage
-    from '../../pages/metal.js';
+    from '../pages/metal.js';
 
 
 test('Navigate to Metal', async ({ page }) => {

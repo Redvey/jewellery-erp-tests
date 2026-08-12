@@ -115,6 +115,22 @@ test.describe(
 
                 await metalPage.clickAdd();
 
+
+                // -----------------------------------------
+                // Only disable the test timeout when
+                // deliberately debugging with KEEP_OPEN=1
+                // (waitAfterSave() will pause the browser
+                // in that mode, which needs an unlimited
+                // timeout). Normal runs keep the default
+                // timeout so a real hang still fails fast.
+                // -----------------------------------------
+
+                if (process.env.KEEP_OPEN === '1') {
+
+                    test.setTimeout(0);
+
+                }
+
             }
         );
 
@@ -126,11 +142,6 @@ test.describe(
         test(
             'Create Gold 18K Ring',
             async ({ page }) => {
-
-                // Disable the default 30s test timeout
-                // since page.pause() holds the browser
-                // open indefinitely after save.
-                test.setTimeout(0);
 
                 const metalPage =
                     new MetalPage(page);
@@ -199,8 +210,6 @@ test.describe(
             'Create Gold 20K Bala',
             async ({ page }) => {
 
-                test.setTimeout(0);
-
                 const metalPage =
                     new MetalPage(page);
 
@@ -267,8 +276,6 @@ test.describe(
         test(
             'Create Gold 22K Chain',
             async ({ page }) => {
-
-                test.setTimeout(0);
 
                 const metalPage =
                     new MetalPage(page);
@@ -337,8 +344,6 @@ test.describe(
             'Create Gold 24K Raw Gold',
             async ({ page }) => {
 
-                test.setTimeout(0);
-
                 const metalPage =
                     new MetalPage(page);
 
@@ -405,8 +410,6 @@ test.describe(
         test(
             'Create Silver Ring',
             async ({ page }) => {
-
-                test.setTimeout(0);
 
                 const metalPage =
                     new MetalPage(page);
