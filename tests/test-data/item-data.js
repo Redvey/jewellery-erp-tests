@@ -12,10 +12,10 @@ const items = {
         grossWeight: 10,
         netWeight: 10,
 
-        grossPurchasePrice: 100,
-        netPurchasePrice: 100,
+        grossPurchasePrice: 10000,
+        netPurchasePrice: 10000,
 
-        makingCharge: 500,
+        makingCharge: 5000,
 
         image: 'gold18-ring.jpeg'
     },
@@ -33,10 +33,10 @@ const items = {
         grossWeight: 12,
         netWeight: 12,
 
-        grossPurchasePrice: 100,
-        netPurchasePrice: 100,
+        grossPurchasePrice: 12000,
+        netPurchasePrice: 12000,
 
-        makingCharge: 500,
+        makingCharge: 8000,
 
         image: 'gold20-bala.jpeg'
     },
@@ -54,10 +54,10 @@ const items = {
         grossWeight: 15,
         netWeight: 15,
 
-        grossPurchasePrice: 100,
-        netPurchasePrice: 100,
+        grossPurchasePrice: 15000,
+        netPurchasePrice: 15000,
 
-        makingCharge: 500,
+        makingCharge: 10000,
 
         image: 'gold22-chain.jpeg'
     },
@@ -75,8 +75,8 @@ const items = {
         grossWeight: 20,
         netWeight: 20,
 
-        grossPurchasePrice: 100,
-        netPurchasePrice: 100,
+        grossPurchasePrice: 16000,
+        netPurchasePrice: 16000,
 
         makingCharge: 0,
 
@@ -96,10 +96,10 @@ const items = {
         grossWeight: 10,
         netWeight: 10,
 
-        grossPurchasePrice: 100,
-        netPurchasePrice: 100,
+        grossPurchasePrice: 8000,
+        netPurchasePrice: 8000,
 
-        makingCharge: 200,
+        makingCharge: 2000,
 
         image: 'silver-ring.jpeg'
     }

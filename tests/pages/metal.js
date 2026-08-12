@@ -102,6 +102,63 @@ class MetalPage {
 
 
     // ==========================================
+    // NAVIGATE: DASHBOARD → STOCK → METAL
+    // ==========================================
+    //
+    // Added because making-charge.spec.js and
+    // navigate-to-metal.spec.js both call this
+    // method, but it never existed on this class
+    // before — that was throwing
+    // "metalPage.openMetalPage is not a function".
+    //
+    // Assumes the caller is already on the dashboard
+    // (i.e. login + selectLocation already ran).
+    // ==========================================
+
+    async openMetalPage() {
+
+        // -----------------------------------------
+        // Open Stock
+        // -----------------------------------------
+
+        await this.page
+            .locator('#stock-button')
+            .click();
+
+
+        // -----------------------------------------
+        // Wait for Metal link
+        // -----------------------------------------
+
+        const metalLink =
+            this.page.getByRole('link', {
+                name: 'Metal',
+                exact: true
+            });
+
+        await expect(metalLink)
+            .toBeVisible();
+
+
+        // -----------------------------------------
+        // Open Metal
+        // -----------------------------------------
+
+        await metalLink.click();
+
+
+        await expect(this.page)
+            .toHaveURL(
+                /item/,
+                {
+                    timeout: 10000
+                }
+            );
+
+    }
+
+
+    // ==========================================
     // OPEN ADD ITEM
     // ==========================================
 
@@ -326,7 +383,23 @@ class MetalPage {
 
 
     // ==========================================
-    // WAIT AFTER SAVE (KEEP PAGE OPEN)
+    // WAIT AFTER SAVE
+    // ==========================================
+    //
+    // By default this just confirms the item was
+    // created and lets the test finish normally —
+    // it does NOT hold the browser open, so full
+    // suite / CI / headless runs behave the same
+    // as they did before.
+    //
+    // To keep the browser open on this page for
+    // manual inspection (e.g. while debugging one
+    // test with --headed), set KEEP_OPEN=1:
+    //
+    //   KEEP_OPEN=1 npx playwright test \
+    //     tests/stock/item-creation.spec.js \
+    //     -g "Gold 18K" --headed --project=chromium
+    //
     // ==========================================
 
     async waitAfterSave() {
@@ -343,15 +416,14 @@ class MetalPage {
 
 
         // ------------------------------------------
-        // Pause here so the browser stays open on
-        // https://gold.av6.co.in/item indefinitely,
-        // instead of closing as soon as the test
-        // function returns. Click "Resume" in the
-        // Playwright Inspector (or close the window)
-        // when you're done inspecting.
+        // Only pause when explicitly requested.
         // ------------------------------------------
 
-        await this.page.pause();
+        if (process.env.KEEP_OPEN === '1') {
+
+            await this.page.pause();
+
+        }
 
     }
 
