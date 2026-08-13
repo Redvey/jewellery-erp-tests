@@ -1,33 +1,40 @@
 import { test, expect } from '@playwright/test';
 
-import LoginPage          from '../../pages/login.js';
+import LoginPage from '../../pages/login.js';
 import SelectLocationPage from '../../pages/select-location.js';
-import PurchaseOrderPage  from '../../pages/purchase-order.js';
-import purchaseOrders     from '../../test-data/purchase-order-data.js';
+import PurchaseOrderPage from '../../pages/purchase-order.js';
+import purchaseOrders from '../../test-data/purchase-order-data.js';
 
 
 test.describe('Purchase Order Creation', () => {
 
 
     // ================================================================
-    // BEFORE EACH  — login + location selection
-    // ================================================================
-    // Every test starts fresh: login → select location → dashboard.
-    // Navigation to the PO list is done inside each test so it is
-    // explicit and independently runnable.
+    // BEFORE EACH
     // ================================================================
 
     test.beforeEach(async ({ page }) => {
 
-        const loginPage      = new LoginPage(page);
+        const loginPage = new LoginPage(page);
         const selectLocation = new SelectLocationPage(page);
 
-        await loginPage.login('1234567890', 'abc@123');
-        await selectLocation.selectLocation('Demo Level1', 'Demo Level2', 'Super admin');
+        await loginPage.login(
+            '1234567890',
+            'abc@123'
+        );
 
-        // selectLocation() already asserts /dashboard — this is a
-        // belt-and-suspenders confirmation for the test.
-        await expect(page).toHaveURL(/dashboard/);
+        await selectLocation.selectLocation(
+            'Demo Level1',
+            'Demo Level2',
+            'Super admin'
+        );
+
+        await expect(page).toHaveURL(
+            /dashboard/,
+            {
+                timeout: 15000
+            }
+        );
     });
 
 
@@ -35,83 +42,160 @@ test.describe('Purchase Order Creation', () => {
     // GOLD 18K RING
     // ================================================================
 
-    test('Create Gold 18K Ring Purchase Order', async ({ page }) => {
+    test(
+        'Create Gold 18K Ring Purchase Order',
+        async ({ page }) => {
 
-        const purchaseOrder = new PurchaseOrderPage(page);
-        const item = purchaseOrders.gold18Ring;
+            const purchaseOrder =
+                new PurchaseOrderPage(page);
 
-        // Navigate to the PO list (opens sidebar group + clicks link)
-        await purchaseOrder.openPurchaseOrderList();
+            const item =
+                purchaseOrders.gold18Ring;
 
-        // Fill and save the PO — clickAdd() is called internally
-        await purchaseOrder.createPurchaseOrder(item);
+            await purchaseOrder.openPurchaseOrderList();
 
-        // After save the app should remain on (or return to) the PO list
-        await expect(page).toHaveURL(/purchase-order/, { timeout: 15000 });
-    });
+            await purchaseOrder.createPurchaseOrder(
+                item
+            );
+
+            await expect(page).toHaveURL(
+                /purchase-order/,
+                {
+                    timeout: 15000
+                }
+            );
+
+            // Keep browser open for 15 seconds after save
+            await page.waitForTimeout(15000);
+        }
+    );
 
 
     // ================================================================
     // GOLD 20K BALA
     // ================================================================
 
-    test('Create Gold 20K Bala Purchase Order', async ({ page }) => {
+    test(
+        'Create Gold 20K Bala Purchase Order',
+        async ({ page }) => {
 
-        const purchaseOrder = new PurchaseOrderPage(page);
-        const item = purchaseOrders.gold20Bala;
+            const purchaseOrder =
+                new PurchaseOrderPage(page);
 
-        await purchaseOrder.openPurchaseOrderList();
-        await purchaseOrder.createPurchaseOrder(item);
+            const item =
+                purchaseOrders.gold20Bala;
 
-        await expect(page).toHaveURL(/purchase-order/, { timeout: 15000 });
-    });
+            await purchaseOrder.openPurchaseOrderList();
+
+            await purchaseOrder.createPurchaseOrder(
+                item
+            );
+
+            await expect(page).toHaveURL(
+                /purchase-order/,
+                {
+                    timeout: 15000
+                }
+            );
+
+            await page.waitForTimeout(15000);
+        }
+    );
 
 
     // ================================================================
     // GOLD 22K CHAIN
     // ================================================================
 
-    test('Create Gold 22K Chain Purchase Order', async ({ page }) => {
+    test(
+        'Create Gold 22K Chain Purchase Order',
+        async ({ page }) => {
 
-        const purchaseOrder = new PurchaseOrderPage(page);
-        const item = purchaseOrders.gold22Chain;
+            const purchaseOrder =
+                new PurchaseOrderPage(page);
 
-        await purchaseOrder.openPurchaseOrderList();
-        await purchaseOrder.createPurchaseOrder(item);
+            const item =
+                purchaseOrders.gold22Chain;
 
-        await expect(page).toHaveURL(/purchase-order/, { timeout: 15000 });
-    });
+            await purchaseOrder.openPurchaseOrderList();
+
+            await purchaseOrder.createPurchaseOrder(
+                item
+            );
+
+            await expect(page).toHaveURL(
+                /purchase-order/,
+                {
+                    timeout: 15000
+                }
+            );
+
+            await page.waitForTimeout(15000);
+        }
+    );
 
 
     // ================================================================
     // GOLD 24K RAW
     // ================================================================
 
-    test('Create Gold 24K Raw Purchase Order', async ({ page }) => {
+    test(
+        'Create Gold 24K Raw Purchase Order',
+        async ({ page }) => {
 
-        const purchaseOrder = new PurchaseOrderPage(page);
-        const item = purchaseOrders.gold24Raw;
+            const purchaseOrder =
+                new PurchaseOrderPage(page);
 
-        await purchaseOrder.openPurchaseOrderList();
-        await purchaseOrder.createPurchaseOrder(item);
+            const item =
+                purchaseOrders.gold24Raw;
 
-        await expect(page).toHaveURL(/purchase-order/, { timeout: 15000 });
-    });
+            await purchaseOrder.openPurchaseOrderList();
+
+            await purchaseOrder.createPurchaseOrder(
+                item
+            );
+
+            await expect(page).toHaveURL(
+                /purchase-order/,
+                {
+                    timeout: 15000
+                }
+            );
+
+            await page.waitForTimeout(15000);
+        }
+    );
 
 
     // ================================================================
     // SILVER RING
     // ================================================================
 
-    test('Create Silver Ring Purchase Order', async ({ page }) => {
+    test(
+        'Create Silver Ring Purchase Order',
+        async ({ page }) => {
 
-        const purchaseOrder = new PurchaseOrderPage(page);
-        const item = purchaseOrders.silverRing;
+            const purchaseOrder =
+                new PurchaseOrderPage(page);
 
-        await purchaseOrder.openPurchaseOrderList();
-        await purchaseOrder.createPurchaseOrder(item);
+            const item =
+                purchaseOrders.silverRing;
 
-        await expect(page).toHaveURL(/purchase-order/, { timeout: 15000 });
-    });
+            await purchaseOrder.openPurchaseOrderList();
+
+            await purchaseOrder.createPurchaseOrder(
+                item
+            );
+
+            await expect(page).toHaveURL(
+                /purchase-order/,
+                {
+                    timeout: 15000
+                }
+            );
+
+            await page.waitForTimeout(15000);
+        }
+    );
 
 });
