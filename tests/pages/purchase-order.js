@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
 
+const DEFAULT_TIMEOUT = 15000;
+
 class PurchaseOrderPage {
 
     constructor(page) {
@@ -8,34 +10,32 @@ class PurchaseOrderPage {
 
 
     // ============================================================
-    // FORM CONTAINER
+    // FORM SCOPING — REVISED
     // ============================================================
     //
-    // The PO creation form opens as a drawer/panel rendered
-    // alongside the list page. Both the list DOM and the form DOM
-    // exist simultaneously, so ALL form field locators must be
-    // scoped to the form container to prevent accidentally matching
-    // the list-page filter comboboxes (Supplier filter, Status
-    // filter, "Row per page" combobox).
+    // Previous version scoped every field via:
+    //   page.locator('form').filter({ has: heading 'Purchase Details' })
+    // This assumed the creation drawer was a <form> element. It is
+    // NOT — confirmed against raw DOM (see purchase-order.spec.js
+    // failure on 2026-08-13): the Supplier/Remarks ancestors are
+    // plain <div>s. That locator always matched zero elements,
+    // which is why every field derived from it timed out.
     //
-    // Originally this was scoped via a <label> element containing
-    // "Supplier", but the accessibility snapshot showed the field
-    // label is rendered as plain text, not a <label> tag — so that
-    // filter never matched anything and _form always resolved to
-    // zero elements.
+    // There is no dialog/drawer wrapper element visible in the DOM
+    // fragment we have either, so there's nothing reliable to scope
+    // to at the container level. Instead, each field below is
+    // targeted individually using whatever is actually stable for
+    // it — id, name attribute, or table position — per the
+    // confirmation notes on each getter.
     //
-    // Fixed: the "Purchase Details" heading only exists inside the
-    // creation form (it's the line-items table section), never on
-    // the list page, so it's a reliable, unique anchor.
+    // The accessibility (role) snapshot taken while the drawer is
+    // open shows no second Supplier/Status/table — consistent with
+    // MUI marking the background inert/aria-hidden while its Drawer
+    // is open. That means role-based locators for Status and Save
+    // are *currently* safe from colliding with the list page, but
+    // this hasn't been confirmed against a snapshot where the list
+    // is actually in the tree — flagged below.
     // ============================================================
-
-    get _form() {
-        return this.page
-            .locator('form')
-            .filter({
-                has: this.page.getByRole('heading', { name: 'Purchase Details' })
-            });
-    }
 
 
     // ============================================================
@@ -60,67 +60,112 @@ class PurchaseOrderPage {
 
 
     // ============================================================
-    // FORM FIELDS  — all scoped to _form
+    // SUPPLIER — CONFIRMED
+    // ============================================================
+    // Raw DOM shows a literal id="supplier" on the input. No
+    // scoping needed — ids are unique by spec.
     // ============================================================
 
     get _supplier() {
-        // Confirmed via accessibility snapshot: this is a combobox
-        // with accessible name "Supplier" — there is no element
-        // with id="supplier". Located by role/name, same pattern
-        // as Item Type / Item Purity / Item Category below.
-        return this._form.getByRole('combobox', { name: 'Supplier', exact: true });
+        return this.page.locator('#supplier');
     }
+
+
+    // ============================================================
+    // STATUS — UNVERIFIED SCOPING, FLAG FOR FOLLOW-UP
+    // ============================================================
+    // No id on this field in the DOM we have. Using role/name.
+    // The list page has its own Status filter combobox with the
+    // same accessible name — this is only safe right now because
+    // the drawer's open-state snapshot shows just one "Status"
+    // combobox in the tree (background is presumably inert while
+    // the drawer is open). If this ever starts matching 2 elements
+    // (strict-mode violation), pull the DOM for the Status input
+    // and give it the same id-based fix as Supplier/Remarks.
+    // ============================================================
 
     get _status() {
-        // Scoped to the form. The list page also has a Status
-        // combobox but it is outside the form element.
-        // Confirmed present in the snapshot as combobox "Status".
-        return this._form.getByRole('combobox', { name: 'Status' });
+        return this.page.getByRole('combobox', { name: 'Status' });
     }
+
+
+    // ============================================================
+    // REMARKS — CONFIRMED
+    // ============================================================
+    // Raw DOM shows id="remarks" / name="remarks" with a matching
+    // <label for="remarks">. No scoping needed.
+    // ============================================================
 
     get _remarks() {
-        return this._form.getByRole('textbox', { name: 'Remarks' });
+        return this.page.locator('#remarks');
     }
 
-    // Item Type, Item Purity, Item Category are MUI Autocomplete
-    // fields. Their IDs are dynamically generated by React so we
-    // use getByRole('combobox', { name }) which resolves through
-    // the label→input aria relationship.
+
+    // ============================================================
+    // ITEM TYPE / PURITY / CATEGORY — CONFIRMED VIA TABLE POSITION
+    // ============================================================
     //
-    // NOTE: the accessibility snapshot shows these fields live
-    // inside the "Purchase Details" table, as unnamed comboboxes
-    // per table cell/column — not as named comboboxes at the top
-    // level of the form. If these locators fail on the next run,
-    // they'll likely need to be scoped to the table row instead,
-    // e.g. this._form.getByRole('row').nth(0).locator('...').
-    // Leaving as-is until confirmed by an actual failure/snapshot,
-    // rather than guessing blind.
+    // Confirmed via the role snapshot: these are unnamed comboboxes
+    // living inside the "Purchase Details" table, one per column,
+    // in the row for line item 1. Column order per the table's own
+    // header row is: Sr No. | itemType | itemPurity | itemCategory
+    // | quantity | weight | ACT.
+    //
+    // getByRole('row') across the table includes the header row, so
+    // .nth(1) is the first data row (index 0 is the header).
+    // ============================================================
+
+    get _purchaseDetailsTable() {
+        return this.page
+            .getByRole('table')
+            .filter({ has: this.page.getByRole('columnheader', { name: 'itemType' }) });
+    }
+
+    get _firstItemRow() {
+        return this._purchaseDetailsTable.getByRole('row').nth(1);
+    }
 
     get _itemType() {
-        return this._form.getByRole('combobox', { name: 'Item Type' });
+        return this._firstItemRow.getByRole('combobox').nth(0);
     }
 
     get _itemPurity() {
-        return this._form.getByRole('combobox', { name: 'Item Purity' });
+        return this._firstItemRow.getByRole('combobox').nth(1);
     }
 
     get _itemCategory() {
-        return this._form.getByRole('combobox', { name: 'Item Category' });
+        return this._firstItemRow.getByRole('combobox').nth(2);
     }
 
-    // name attributes on quantity and weight are explicitly set
-    // by the application — these are stable.
+
+    // ============================================================
+    // QUANTITY / WEIGHT — CONFIRMED (unchanged)
+    // ============================================================
+    // name attributes are explicitly set by the app — stable, and
+    // already row-specific via the "purchaseDetails.0.*" index.
+    // ============================================================
 
     get _quantity() {
-        return this._form.locator('input[name="purchaseDetails.0.quantity"]');
+        return this.page.locator('input[name="purchaseDetails.0.quantity"]');
     }
 
     get _weight() {
-        return this._form.locator('input[name="purchaseDetails.0.weight"]');
+        return this.page.locator('input[name="purchaseDetails.0.weight"]');
     }
 
+
+    // ============================================================
+    // SAVE BUTTON — UNVERIFIED SCOPING, FLAG FOR FOLLOW-UP
+    // ============================================================
+    // Exactly one "Save" button appears in the drawer-open snapshot,
+    // positioned near the top of <main>, before the Supplier field.
+    // Scoped to <main> to rule out any header/toolbar "Save" text
+    // elsewhere. Same caveat as _status: unconfirmed against a
+    // snapshot where the list page's own controls are in the tree.
+    // ============================================================
+
     get _saveButton() {
-        return this._form.getByRole('button', { name: 'Save', exact: true });
+        return this.page.locator('main').getByRole('button', { name: 'Save', exact: true });
     }
 
 
@@ -129,6 +174,11 @@ class PurchaseOrderPage {
     // ============================================================
     // Assumes the user is already on the dashboard.
     // Opens the Purchase sidebar group and clicks Purchase Order.
+    //
+    // The link click and the URL wait are started together via
+    // Promise.all so there's no gap between "click fires" and
+    // "we start waiting" where a fast navigation could complete
+    // before the wait even attaches.
     // ============================================================
 
     async openPurchaseOrderList() {
@@ -140,31 +190,33 @@ class PurchaseOrderPage {
             exact: true
         });
 
-        await expect(purchaseOrderLink).toBeVisible();
-        await purchaseOrderLink.click();
+        await expect(purchaseOrderLink).toBeVisible({ timeout: DEFAULT_TIMEOUT });
 
-        await expect(this.page).toHaveURL(/purchase-order/, { timeout: 15000 });
+        await Promise.all([
+            this.page.waitForURL(/purchase-order/, { timeout: DEFAULT_TIMEOUT }),
+            purchaseOrderLink.click()
+        ]);
 
         // Confirm the list table is rendered before proceeding
-        await expect(this.page.getByRole('table')).toBeVisible({ timeout: 15000 });
+        await expect(this.page.getByRole('table')).toBeVisible({ timeout: DEFAULT_TIMEOUT });
     }
 
 
     // ============================================================
     // CLICK ADD
     // ============================================================
-    // Opens the PO creation form. Waits for the Supplier* input
-    // to confirm the form is ready before returning.
+    // Opens the PO creation drawer. Waits for the Supplier* input
+    // to confirm the drawer is ready before returning.
     // ============================================================
 
     async clickAdd() {
 
-        await expect(this._addButton).toBeVisible();
+        await expect(this._addButton).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await this._addButton.click();
 
         // The Supplier* input appearing is the signal that the
-        // creation form has fully rendered.
-        await expect(this._supplier).toBeVisible({ timeout: 15000 });
+        // creation drawer has fully rendered.
+        await expect(this._supplier).toBeVisible({ timeout: DEFAULT_TIMEOUT });
     }
 
 
@@ -181,7 +233,7 @@ class PurchaseOrderPage {
             exact: true
         });
 
-        await expect(option).toBeVisible();
+        await expect(option).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await option.click();
     }
 
@@ -199,7 +251,7 @@ class PurchaseOrderPage {
             exact: true
         });
 
-        await expect(option).toBeVisible();
+        await expect(option).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await option.click();
     }
 
@@ -209,12 +261,15 @@ class PurchaseOrderPage {
     // ============================================================
 
     async fillRemarks(remarks) {
+        await expect(this._remarks).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await this._remarks.fill(remarks);
     }
 
 
     // ============================================================
     // SELECT ITEM TYPE
+    // ============================================================
+    // Options confirmed: Gold, Silver
     // ============================================================
 
     async selectItemType(itemType) {
@@ -226,13 +281,15 @@ class PurchaseOrderPage {
             exact: true
         });
 
-        await expect(option).toBeVisible();
+        await expect(option).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await option.click();
     }
 
 
     // ============================================================
     // SELECT ITEM PURITY
+    // ============================================================
+    // Options confirmed: 1GM, 18K, 20K, 22K, 24K
     // ============================================================
 
     async selectItemPurity(itemPurity) {
@@ -244,13 +301,15 @@ class PurchaseOrderPage {
             exact: true
         });
 
-        await expect(option).toBeVisible();
+        await expect(option).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await option.click();
     }
 
 
     // ============================================================
     // SELECT ITEM CATEGORY
+    // ============================================================
+    // Options confirmed: Bala, Chain, Gold Ring, Raw Gold
     // ============================================================
 
     async selectItemCategory(itemCategory) {
@@ -262,7 +321,7 @@ class PurchaseOrderPage {
             exact: true
         });
 
-        await expect(option).toBeVisible();
+        await expect(option).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await option.click();
     }
 
@@ -272,6 +331,7 @@ class PurchaseOrderPage {
     // ============================================================
 
     async fillQuantity(quantity) {
+        await expect(this._quantity).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await this._quantity.fill(String(quantity));
     }
 
@@ -281,6 +341,7 @@ class PurchaseOrderPage {
     // ============================================================
 
     async fillWeight(weight) {
+        await expect(this._weight).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await this._weight.fill(String(weight));
     }
 
@@ -288,10 +349,21 @@ class PurchaseOrderPage {
     // ============================================================
     // SAVE
     // ============================================================
+    //
+    // The drawer doesn't change the URL, so URL is not a valid save
+    // signal (see prior fix). With the <form>-based scoping gone,
+    // "form hidden" is no longer available as the closure check
+    // either. Instead we wait for the Supplier field — the most
+    // reliable marker of the drawer being open — to disappear from
+    // the DOM. If a validation or network error keeps the drawer
+    // open, this throws here, at the point of failure.
+    // ============================================================
 
     async save() {
-        await expect(this._saveButton).toBeVisible();
+        await expect(this._saveButton).toBeVisible({ timeout: DEFAULT_TIMEOUT });
         await this._saveButton.click();
+
+        await expect(this._supplier).toBeHidden({ timeout: DEFAULT_TIMEOUT });
     }
 
 
@@ -299,7 +371,7 @@ class PurchaseOrderPage {
     // HIGH-LEVEL: CREATE PURCHASE ORDER
     // ============================================================
     //
-    // Full end-to-end action: opens the form, fills all fields,
+    // Full end-to-end action: opens the drawer, fills all fields,
     // and saves. The caller must have already navigated to the
     // PO list page (via openPurchaseOrderList()) before calling this.
     //
@@ -325,6 +397,20 @@ class PurchaseOrderPage {
         await this.fillWeight(item.weight);
 
         await this.save();
+    }
+
+
+    // ============================================================
+    // ASSERT LIST VISIBLE
+    // ============================================================
+    // Use after createPurchaseOrder() as the test-level check that
+    // we're looking at a live list, not a stalled drawer. save()
+    // already confirms the drawer closed; this confirms the list
+    // underneath is rendered and interactive.
+    // ============================================================
+
+    async expectListVisible() {
+        await expect(this.page.getByRole('table')).toBeVisible({ timeout: DEFAULT_TIMEOUT });
     }
 
 }
